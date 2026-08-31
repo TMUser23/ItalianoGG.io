@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ItalianoGG (USDT BEP-20)</title>
+    <title>ItalianoGG (P2P Platform)</title>
     <style>
         :root {
             --bg-color: #121212;
@@ -11,8 +11,9 @@
             --accent: #f3ba2f;
             --text: #ffffff;
             --text-dim: #aaaaaa;
-            --legal: #2ea44f;
-            --illegal: #cb2431;
+            --danger: #cb2431;
+            --success: #2ea44f;
+            --modal-bg: rgba(0,0,0,0.85);
         }
 
         body {
@@ -46,6 +47,30 @@
             letter-spacing: 1px;
         }
 
+        .lang-switch {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+            justify-content: flex-end;
+        }
+
+        .lang-btn {
+            width: auto;
+            padding: 4px 10px;
+            font-size: 12px;
+            background: #2b2b2b;
+            border: 1px solid #444;
+            color: #fff;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+
+        .lang-btn.active {
+            background: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+        }
+
         .nav-tabs {
             display: flex;
             gap: 10px;
@@ -59,6 +84,8 @@
             color: var(--text);
             border: 1px solid #444;
             transition: background-color 0.2s, color 0.2s;
+            border-radius: 5px;
+            cursor: pointer;
         }
 
         .nav-tabs button.active {
@@ -99,11 +126,11 @@
         }
 
         .btn-danger {
-            background-color: var(--illegal);
+            background-color: var(--danger);
             color: #fff;
         }
 
-        .btn-edit {
+        .btn-secondary {
             background-color: #444;
             color: #fff;
         }
@@ -141,58 +168,29 @@
             justify-content: space-between;
         }
 
-        .badge {
-            display: inline-block;
-            padding: 3px 8px;
-            border-radius: 3px;
-            font-size: 12px;
-            font-weight: bold;
-            text-transform: uppercase;
-        }
-
-        .badge-legal { background-color: var(--legal); color: white; }
-        .badge-illegal { background-color: var(--illegal); color: white; }
-
-        .chat-box {
-            height: 200px;
-            overflow-y: auto;
-            border: 1px solid #444;
-            padding: 10px;
-            background: #181818;
-            margin-bottom: 10px;
-        }
-
-        .chat-msg {
-            margin-bottom: 8px;
-            font-size: 14px;
-        }
-
-        .chat-msg .sender {
-            color: var(--accent);
-            font-weight: bold;
-        }
-
-        .fee-notice {
-            font-size: 12px;
-            color: var(--accent);
-            background: rgba(243, 186, 47, 0.1);
-            padding: 8px;
-            border-radius: 4px;
-            margin-top: 5px;
-        }
-
-        .seller-controls {
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--modal-bg);
             display: flex;
-            gap: 5px;
-            margin-top: 10px;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 15px;
         }
 
-        .seller-controls button {
-            padding: 6px;
-            font-size: 12px;
+        .modal-body {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 8px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            border: 1px solid #444;
         }
 
-        /* Стили для таблицы администратора */
         .admin-table {
             width: 100%;
             border-collapse: collapse;
@@ -211,24 +209,28 @@
             color: var(--accent);
         }
 
-        /* Стили отзывов */
         .rating-stars {
             color: var(--accent);
-            font-size: 14px;
         }
 
-        .reviews-section {
-            margin-top: 10px;
-            border-top: 1px solid #333;
-            padding-top: 10px;
+        .timer-box {
+            background: #2b2b2b;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            font-weight: bold;
+            text-align: center;
+            margin: 10px 0;
         }
 
-        .review-item {
-            background: #1e1e1e;
-            padding: 6px 10px;
-            border-radius: 4px;
-            margin-bottom: 6px;
-            font-size: 12px;
+        .link-privacy {
+            color: var(--accent);
+            cursor: pointer;
+            text-decoration: underline;
+            font-size: 13px;
+            display: inline-block;
+            margin-top: 5px;
         }
 
         @media (max-width: 600px) {
@@ -250,126 +252,328 @@
 <body>
 
 <div class="container">
+    <!-- Переключатель языка -->
+    <div class="lang-switch">
+        <button class="lang-btn active" onclick="setLanguage('ru')">RU</button>
+        <button class="lang-btn" onclick="setLanguage('en')">EN</button>
+    </div>
 
-    <div id="auth-screen" class="card">
-        <h2>Вход / Регистрация в системе</h2>
-        <p style="color: var(--text-dim); font-size: 14px;">Введите ваши данные. Если аккаунт не существует, он будет создан с введенным паролем.</p>
-        <form id="auth-form">
-            <input type="text" id="reg-name" placeholder="Ваше Имя / Псевдоним" required>
-            <input type="text" id="reg-wallet" placeholder="Ваш USDT (BEP-20) кошелек" required pattern="^0x[a-fA-F0-9]{40}$" title="Введите корректный BEP-20 адрес">
-            <input type="password" id="reg-pass" placeholder="Ваш пароль" required>
-            <button type="submit">Войти в магазин</button>
+    <!-- Окно Регистрации -->
+    <div id="register-screen" class="card">
+        <h2 data-i18n="reg_title">Регистрация</h2>
+        <form id="register-form">
+            <input type="text" id="reg-name" placeholder="Имя / Псевдоним" data-i18n-ph="ph_name" required>
+            <input type="text" id="reg-wallet" placeholder="USDT (BEP-20) Кошелек" data-i18n-ph="ph_wallet" required pattern="^0x[a-fA-F0-9]{40}$" title="0x...">
+            <input type="password" id="reg-pass" placeholder="Пароль" data-i18n-ph="ph_pass" required>
+            
+            <button type="submit" data-i18n="btn_register">Зарегистрироваться</button>
+            <button type="button" class="btn-secondary" onclick="showScreen('login-screen')" data-i18n="btn_goto_login">Уже есть аккаунт? Логин</button>
+        </form>
+        <span class="link-privacy" onclick="openPrivacyModal()" data-i18n="privacy_link">Конфиденциальность и Правила</span>
+    </div>
+
+    <!-- Окно Логина -->
+    <div id="login-screen" class="card hidden">
+        <h2 data-i18n="login_title">Вход в аккаунт</h2>
+        <form id="login-form">
+            <input type="text" id="login-name" placeholder="Имя / Псевдоним" data-i18n-ph="ph_name" required>
+            <input type="password" id="login-pass" placeholder="Пароль" data-i18n-ph="ph_pass" required>
+            
+            <button type="submit" data-i18n="btn_login">Войти</button>
+            <button type="button" class="btn-secondary" onclick="showScreen('register-screen')" data-i18n="btn_goto_reg">Вернуться к регистрации</button>
         </form>
     </div>
 
+    <!-- Основной интерфейс -->
     <div id="app-screen" class="hidden">
-        
         <header class="header">
             <div class="logo">ItalianoGG</div>
             <div class="nav-tabs">
-                <button id="tab-buy-btn" class="active" onclick="switchTab('buy')">Купить</button>
-                <button id="tab-sell-btn" onclick="switchTab('sell')">Продать</button>
-                <button id="tab-admin-btn" class="hidden" onclick="switchTab('admin')" style="border-color: var(--illegal); color: #ff6b6b;">Админ Панель 🛡️</button>
+                <button id="tab-buy-btn" class="active" onclick="switchTab('buy')" data-i18n="tab_buy">Купить</button>
+                <button id="tab-sell-btn" onclick="switchTab('sell')" data-i18n="tab_sell">Продать</button>
+                <button id="tab-admin-btn" class="hidden" onclick="switchTab('admin')" style="border-color: var(--danger); color: #ff6b6b;" data-i18n="tab_admin">Админ Панель 🛡️</button>
             </div>
         </header>
 
-        <div class="card" style="display: flex; justify-content: space-between; align-items: center;">
+        <div class="card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
             <div>
-                <span>Статус: <strong style="color: var(--accent);" id="user-role-display">Авторизован</strong></span> | 
-                <span>Вы зашли как: <strong id="user-display-name"></strong></span>
+                <span data-i18n="lbl_status">Статус:</span> <strong style="color: var(--accent);" id="user-role-display">Авторизован</strong> | 
+                <span data-i18n="lbl_logged_as">Вы зашли как:</span> <strong id="user-display-name"></strong>
+                <button onclick="openOwnProfile()" class="btn-secondary" style="width: auto; padding: 4px 10px; margin-left: 10px; font-size: 12px;" data-i18n="btn_my_profile">Мой профиль</button>
             </div>
-            <button onclick="logout()" style="width: auto; padding: 5px 15px;">Выйти</button>
+            <button onclick="logout()" style="width: auto; padding: 5px 15px;" data-i18n="btn_logout">Выйти</button>
         </div>
 
+        <!-- Вкладка Купить -->
         <div id="tab-buy">
             <div class="card">
-                <h3>Поиск и Фильтры</h3>
-                <input type="text" id="search-input" placeholder="Поиск товаров по названию..." oninput="renderProducts()">
-                <select id="filter-legal" onchange="renderProducts()">
-                    <option value="all">Все товары</option>
-                    <option value="legal"> Только Легальные</option>
-                    <option value="illegal"> Только Нелегальные</option>
-                </select>
+                <h3 data-i18n="search_title">Поиск товаров</h3>
+                <input type="text" id="search-input" placeholder="Поиск по названию..." data-i18n-ph="ph_search" oninput="renderProducts()">
             </div>
-
-            <div class="product-grid" id="products-list">
-                </div>
+            <div class="product-grid" id="products-list"></div>
         </div>
 
+        <!-- Вкладка Продать -->
         <div id="tab-sell" class="hidden">
             <div class="card">
-                <h3 id="form-title">Опубликовать товар</h3>
+                <h3 id="form-title" data-i18n="sell_title">Опубликовать товар</h3>
                 <form id="sell-form">
                     <input type="hidden" id="edit-prod-id" value="">
                     
-                    <input type="text" id="prod-title" placeholder="Название товара" required>
-                    <input type="number" step="0.01" id="prod-price" placeholder="Цена в USDT (BEP-20)" required>
-                    
-                    <label style="font-size: 14px;">Статус легальности:</label>
-                    <select id="prod-status" required>
-                        <option value="legal">Легальный товар</option>
-                        <option value="illegal">Нелегальный товар</option>
-                    </select>
+                    <input type="text" id="prod-title" placeholder="Название товара" data-i18n-ph="ph_prod_title" required>
+                    <input type="number" step="0.01" id="prod-price" placeholder="Стоимость в USDT" data-i18n-ph="ph_prod_price" required>
+                    <input type="text" id="prod-location" placeholder="Страна / Город" data-i18n-ph="ph_prod_location" required>
+                    <input type="number" id="prod-delivery-hours" placeholder="Срок доставки (в часах)" data-i18n-ph="ph_prod_hours" required min="1">
 
-                    <label style="font-size: 14px;">Изображение товара (.jpg):</label>
-                    <input type="file" id="prod-img" accept=".jpg, .jpeg">
-                    <small id="img-note" style="color: var(--text-dim); display: none;">(Оставьте пустым, чтобы сохранить текущее фото)</small>
+                    <label style="font-size: 14px;" data-i18n="lbl_prod_img">Изображение товара (.jpg / .png):</label>
+                    <input type="file" id="prod-img" accept="image/*">
+                    <small id="img-note" style="color: var(--text-dim); display: none;" data-i18n="img_note">(Оставьте пустым, чтобы сохранить текущее)</small>
 
-                    <div class="fee-notice">
-                        ⚠️ Автоматическая комиссия системы: <strong>10%</strong><br>
-                    </div>
-
-                    <button type="submit" id="submit-btn" style="margin-top: 15px;">Разместить объявление</button>
-                    <button type="button" id="cancel-edit-btn" onclick="cancelEdit()" class="btn-danger hidden" style="margin-top: 5px;">Отмена редактирования</button>
+                    <button type="submit" id="submit-btn" style="margin-top: 15px;" data-i18n="btn_publish">Разместить объявление</button>
+                    <button type="button" id="cancel-edit-btn" onclick="cancelEdit()" class="btn-danger hidden" style="margin-top: 5px;" data-i18n="btn_cancel_edit">Отмена редактирования</button>
                 </form>
             </div>
         </div>
 
+        <!-- Вкладка Админа -->
         <div id="tab-admin" class="hidden">
             <div class="card">
-                <h3 style="color: var(--illegal);">Управление Пользователями (Панель Администратора)</h3>
-                <p style="font-size: 13px; color: var(--text-dim);">Вы можете просматривать статистику пользователей и блокировать нарушителей.</p>
+                <h3 style="color: var(--danger);" data-i18n="admin_title">Панель Управления Администратора</h3>
                 <div style="overflow-x: auto;">
                     <table class="admin-table">
                         <thead>
                             <tr>
-                                <th>Имя</th>
-                                <th>Кошелек</th>
-                                <th>Рейтинг</th>
-                                <th>Товары (Лег / Нелег)</th>
-                                <th>Действия</th>
+                                <th data-i18n="th_name">Имя</th>
+                                <th data-i18n="th_wallet">Кошелек</th>
+                                <th data-i18n="th_pass">Пароль</th>
+                                <th data-i18n="th_rating">Рейтинг</th>
+                                <th data-i18n="th_status">Статус</th>
+                                <th data-i18n="th_actions">Действия</th>
                             </tr>
                         </thead>
-                        <tbody id="admin-users-list">
-                            </tbody>
+                        <tbody id="admin-users-list"></tbody>
                     </table>
                 </div>
+
+                <hr style="border-color: #333; margin: 25px 0;">
+
+                <h3 data-i18n="admin_msg_title">Написать сообщение пользователю</h3>
+                <form id="admin-broadcast-form">
+                    <select id="admin-msg-target" required></select>
+                    <textarea id="admin-msg-text" placeholder="Введите текст сообщения..." data-i18n-ph="ph_admin_msg" rows="3" required></textarea>
+                    <button type="submit" data-i18n="btn_send_msg">Отправить сообщение</button>
+                </form>
+
+                <hr style="border-color: #333; margin: 25px 0;">
+
+                <h3 data-i18n="admin_support_title">Входящие обращения в поддержку</h3>
+                <div id="admin-support-list"></div>
             </div>
         </div>
+    </div>
+</div>
 
-        <div id="chat-modal" class="card hidden">
-            <h3>Чат по сделке: <span id="chat-product-title"></span></h3>
-            <p style="font-size: 13px; color: var(--text-dim);">Все имена скрыты в целях анонимности. Вы общаетесь как "Покупатель" или "Продавец".</p>
-            
-            <div class="chat-box" id="chat-box"></div>
+<!-- Модальное окно: Конфиденциальность -->
+<div id="modal-privacy" class="modal-overlay hidden">
+    <div class="modal-body">
+        <h3 data-i18n="priv_modal_title">Конфиденциальность и Политика</h3>
+        <p style="font-size: 14px; line-height: 1.6; color: var(--text-dim);" data-i18n="priv_modal_text">
+            Всё работает абсолютно по закону. Данная платформа НЕ была создана для продажи контрабанды или каких-либо нелегальных товаров, а была создана исключительно для быстрой, удобной и безопасной покупки и продажи товаров. Мы гарантируем, что всё абсолютно анонимно, и персональные сведения/информация о вас (пользователе) не передается никому и ни при каких обстоятельствах.
+        </p>
+        <button onclick="closeModal('modal-privacy')" data-i18n="btn_close">Закрыть</button>
+    </div>
+</div>
 
-            <div style="display: flex; gap: 10px;">
-                <input type="text" id="chat-input" placeholder="Введите сообщение...">
-                <button onclick="sendMessage()" style="width: 120px;">Отправить</button>
-            </div>
-
-            <div class="fee-notice" style="margin-top: 15px;">
-                <strong>Реквизиты для оплаты продавцу:</strong> <span id="seller-wallet-display"></span><br>
-                <strong>Комиссия сервиса 10% (USDT BEP-20):</strong> <code>0xec474397b318e2f55aeda99f876ab8199786b71a</code>
-            </div>
-            
-            <button onclick="closeChat()" style="background-color: #444; color: #fff; margin-top: 10px;">Закрыть чат</button>
+<!-- Модальное окно: Информация о товаре / Оплата -->
+<div id="modal-product-info" class="modal-overlay hidden">
+    <div class="modal-body">
+        <h3 id="info-prod-title"></h3>
+        <img id="info-prod-img" src="" alt="" style="width: 100%; max-height: 200px; object-fit: cover; border-radius: 5px; margin-bottom: 10px;">
+        <p><strong><span data-i18n="info_price">Стоимость:</span></strong> <span id="info-prod-price" style="color: var(--accent); font-weight: bold;"></span> USDT</p>
+        <p><strong><span data-i18n="info_location">Страна / Город:</span></strong> <span id="info-prod-location"></span></p>
+        <p><strong><span data-i18n="info_seller">Продавец:</span></strong> <span id="info-prod-seller"></span></p>
+        <div style="background: #252525; padding: 10px; border-radius: 5px; margin: 10px 0;">
+            <p style="font-size: 13px; margin: 0 0 5px 0; color: var(--text-dim);" data-i18n="info_wallet_lbl">Адрес кошелька продавца для оплаты:</p>
+            <code id="info-prod-wallet" style="color: var(--accent); font-size: 12px; word-break: break-all;"></code>
+        </div>
+        
+        <div id="purchase-timer-section" class="hidden">
+            <div class="timer-box" id="timer-display">--:--:--</div>
+            <button class="btn-danger" onclick="openSupportModalFromOrder()" data-i18n="btn_open_dispute">Товар не пришел / Негоден (Возврат / Поддержка)</button>
         </div>
 
+        <button id="buy-confirm-btn" onclick="confirmPurchase()" data-i18n="btn_confirm_buy">Подтвердить покупку и запустить таймер</button>
+        <button class="btn-secondary" onclick="closeModal('modal-product-info')" data-i18n="btn_close" style="margin-top: 5px;">Закрыть</button>
+    </div>
+</div>
+
+<!-- Модальное окно: Профиль пользователя -->
+<div id="modal-profile" class="modal-overlay hidden">
+    <div class="modal-body">
+        <h3 id="prof-title">Профиль пользователя</h3>
+        <p><strong><span data-i18n="prof_name">Имя:</span></strong> <span id="prof-name"></span></p>
+        <p><strong><span data-i18n="prof_rating">Рейтинг:</span></strong> <span id="prof-rating" class="rating-stars"></span></p>
+        <div id="prof-admin-sensitive" class="hidden" style="background: rgba(203, 36, 49, 0.1); padding: 10px; border-radius: 5px; margin: 10px 0; border: 1px solid var(--danger);">
+            <p style="color: #ff6b6b; margin: 0 0 5px 0; font-size: 12px; font-weight: bold;">Данные Администратора:</p>
+            <p style="margin: 2px 0; font-size: 13px;"><strong>Кошелек:</strong> <code id="prof-wallet"></code></p>
+            <p style="margin: 2px 0; font-size: 13px;"><strong>Пароль:</strong> <code id="prof-pass"></code></p>
+        </div>
+        <h4><span data-i18n="prof_products">Товары пользователя:</span></h4>
+        <div id="prof-products-list" class="product-grid" style="grid-template-columns: 1fr;"></div>
+        <button class="btn-secondary" onclick="closeModal('modal-profile')" data-i18n="btn_close" style="margin-top: 15px;">Закрыть</button>
+    </div>
+</div>
+
+<!-- Модальное окно: Поддержка (Обращение) -->
+<div id="modal-support" class="modal-overlay hidden">
+    <div class="modal-body">
+        <h3 data-i18n="sup_modal_title">Обращение в Поддержку</h3>
+        <form id="support-form">
+            <input type="text" id="sup-name" placeholder="Ваше Имя" data-i18n-ph="ph_name" required readonly>
+            <input type="text" id="sup-wallet" placeholder="Ваш USDT Кошелек" data-i18n-ph="ph_wallet" required>
+            <textarea id="sup-desc" placeholder="Расскажите что произошло подробнее..." data-i18n-ph="ph_sup_desc" rows="4" required></textarea>
+            
+            <label style="font-size: 13px;" data-i18n="lbl_sup_proof">Доказательство (Скриншот / Фото):</label>
+            <input type="file" id="sup-img" accept="image/*">
+            
+            <button type="submit" data-i18n="btn_sup_send">Отправить жалобу Админу</button>
+            <button type="button" class="btn-secondary" onclick="closeModal('modal-support')" data-i18n="btn_close">Отмена</button>
+        </form>
+    </div>
+</div>
+
+<!-- Модальное окно: Сообщения от Админа для Пользователя -->
+<div id="modal-user-msgs" class="modal-overlay hidden">
+    <div class="modal-body">
+        <h3 style="color: var(--accent);" data-i18n="msg_from_admin_title">Сообщения от Администрации 🛡️</h3>
+        <div id="user-msgs-content"></div>
+        <button class="btn-secondary" onclick="closeModal('modal-user-msgs')" data-i18n="btn_close" style="margin-top: 15px;">Закрыть</button>
     </div>
 </div>
 
 <script>
+    // ТЕКСТЫ ДЛЯ ДВУХ ЯЗЫКОВ (i18n)
+    const i18n = {
+        ru: {
+            reg_title: "Регистрация",
+            ph_name: "Имя / Псевдоним",
+            ph_wallet: "USDT (BEP-20) Кошелек",
+            ph_pass: "Пароль",
+            btn_register: "Зарегистрироваться",
+            btn_goto_login: "Уже есть аккаунт? Логин",
+            privacy_link: "Конфиденциальность и Правила",
+            login_title: "Вход в аккаунт",
+            btn_login: "Войти",
+            btn_goto_reg: "Вернуться к регистрации",
+            tab_buy: "Купить",
+            tab_sell: "Продать",
+            tab_admin: "Админ Панель 🛡️",
+            lbl_status: "Статус:",
+            lbl_logged_as: "Вы зашли как:",
+            btn_my_profile: "Мой профиль",
+            btn_logout: "Выйти",
+            search_title: "Поиск товаров",
+            ph_search: "Поиск по названию...",
+            sell_title: "Опубликовать товар",
+            ph_prod_title: "Название товара",
+            ph_prod_price: "Стоимость в USDT",
+            ph_prod_location: "Страна / Город",
+            ph_prod_hours: "Срок доставки (в часах)",
+            lbl_prod_img: "Изображение товара (.jpg / .png):",
+            img_note: "(Оставьте пустым, чтобы сохранить текущее)",
+            btn_publish: "Разместить объявление",
+            btn_cancel_edit: "Отмена редактирования",
+            admin_title: "Панель Управления Администратора",
+            th_name: "Имя",
+            th_wallet: "Кошелек",
+            th_pass: "Пароль",
+            th_rating: "Рейтинг",
+            th_status: "Статус",
+            th_actions: "Действия",
+            admin_msg_title: "Написать сообщение пользователю",
+            ph_admin_msg: "Введите текст сообщения...",
+            btn_send_msg: "Отправить сообщение",
+            admin_support_title: "Входящие обращения в поддержку",
+            priv_modal_title: "Конфиденциальность и Политика",
+            priv_modal_text: "Всё работает абсолютно по закону. Данная платформа НЕ была создана для продажи контрабанды или каких-либо нелегальных товаров, а была создана исключительно для быстрой, удобной и безопасной покупки и продажи товаров. Мы гарантируем, что всё абсолютно анонимно, и персональные сведения/информация о вас (пользователе) не передается никому и ни при каких обстоятельствах.",
+            btn_close: "Закрыть",
+            info_price: "Стоимость:",
+            info_location: "Страна / Город:",
+            info_seller: "Продавец:",
+            info_wallet_lbl: "Адрес кошелька продавца для оплаты:",
+            btn_open_dispute: "Товар не пришел / Негоден (Возврат / Поддержка)",
+            btn_confirm_buy: "Подтвердить покупку и запустить таймер",
+            prof_name: "Имя:",
+            prof_rating: "Рейтинг:",
+            prof_products: "Товары пользователя:",
+            sup_modal_title: "Обращение в Поддержку",
+            lbl_sup_proof: "Доказательство (Скриншот / Фото):",
+            btn_sup_send: "Отправить жалобу Админу",
+            ph_sup_desc: "Расскажите что произошло подробнее...",
+            msg_from_admin_title: "Сообщения от Администрации 🛡️"
+        },
+        en: {
+            reg_title: "Registration",
+            ph_name: "Name / Alias",
+            ph_wallet: "USDT (BEP-20) Wallet",
+            ph_pass: "Password",
+            btn_register: "Register",
+            btn_goto_login: "Already have an account? Login",
+            privacy_link: "Privacy Policy & Rules",
+            login_title: "Account Login",
+            btn_login: "Login",
+            btn_goto_reg: "Back to Registration",
+            tab_buy: "Buy",
+            tab_sell: "Sell",
+            tab_admin: "Admin Panel 🛡️",
+            lbl_status: "Status:",
+            lbl_logged_as: "Logged in as:",
+            btn_my_profile: "My Profile",
+            btn_logout: "Logout",
+            search_title: "Search Products",
+            ph_search: "Search by title...",
+            sell_title: "Publish Item",
+            ph_prod_title: "Item Title",
+            ph_prod_price: "Price in USDT",
+            ph_prod_location: "Country / City",
+            ph_prod_hours: "Delivery Time (in hours)",
+            lbl_prod_img: "Product Image (.jpg / .png):",
+            img_note: "(Leave blank to keep current image)",
+            btn_publish: "Post Item",
+            btn_cancel_edit: "Cancel Edit",
+            admin_title: "Admin Control Panel",
+            th_name: "Name",
+            th_wallet: "Wallet",
+            th_pass: "Password",
+            th_rating: "Rating",
+            th_status: "Status",
+            th_actions: "Actions",
+            admin_msg_title: "Send Message to User",
+            ph_admin_msg: "Type your message...",
+            btn_send_msg: "Send Message",
+            admin_support_title: "Incoming Support Requests",
+            priv_modal_title: "Privacy & Policy",
+            priv_modal_text: "Everything operates fully under the law. This platform was NOT created for contraband or illegal goods, but strictly for fast, convenient, and safe buying and selling of products. We assure that everything is completely anonymous, and personal details/data about you (the user) will never be shared with anyone.",
+            btn_close: "Close",
+            info_price: "Price:",
+            info_location: "Country / City:",
+            info_seller: "Seller:",
+            info_wallet_lbl: "Seller Wallet Address for Payment:",
+            btn_open_dispute: "Item Not Received / Faulty (Refund / Support)",
+            btn_confirm_buy: "Confirm Purchase & Start Timer",
+            prof_name: "Name:",
+            prof_rating: "Rating:",
+            prof_products: "User Products:",
+            sup_modal_title: "Contact Support",
+            lbl_sup_proof: "Proof (Screenshot / Photo):",
+            btn_sup_send: "Send Report to Admin",
+            ph_sup_desc: "Describe what happened in detail...",
+            msg_from_admin_title: "Messages from Admin 🛡️"
+        }
+    };
+
+    let currentLang = 'ru';
+
     // АККАУНТ АДМИНИСТРАТОРА ПО УМОЛЧАНИЮ
     const ADMIN_ACCOUNT = {
         name: "админ",
@@ -377,60 +581,133 @@
         pass: "1575435788860086521352987"
     };
 
-    // База данных в localStorage
+    // Данные в localStorage
     let users = JSON.parse(localStorage.getItem('p2p_users')) || [];
+    let bannedUsers = JSON.parse(localStorage.getItem('p2p_banned_users')) || []; // [{ wallet, reason, timestamp }]
     let currentUser = JSON.parse(localStorage.getItem('p2p_user')) || null;
     let products = JSON.parse(localStorage.getItem('p2p_products')) || [];
-    let chats = JSON.parse(localStorage.getItem('p2p_chats')) || {};
-    let reviews = JSON.parse(localStorage.getItem('p2p_reviews')) || {}; // { sellerWallet: [ {rating, comment, author} ] }
-    let activeChatProductId = null;
+    let activeOrders = JSON.parse(localStorage.getItem('p2p_active_orders')) || {}; // { productId: expiryTimestamp }
+    let supportTickets = JSON.parse(localStorage.getItem('p2p_support_tickets')) || [];
+    let adminMessages = JSON.parse(localStorage.getItem('p2p_admin_messages')) || {}; // { userName: [msgs] }
 
-    // Инициализация базы данных пользователей (добавляем админа если нет)
+    let selectedProductIdForInfo = null;
+    let timerInterval = null;
+
+    // Очистка банов старше 30 дней (1 месяц)
+    const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    bannedUsers = bannedUsers.filter(b => (now - b.timestamp) < ONE_MONTH_MS);
+    localStorage.setItem('p2p_banned_users', JSON.stringify(bannedUsers));
+
+    // Инициализация базы данных пользователей
     if (!users.some(u => u.wallet.toLowerCase() === ADMIN_ACCOUNT.wallet.toLowerCase())) {
         users.push(ADMIN_ACCOUNT);
         localStorage.setItem('p2p_users', JSON.stringify(users));
     }
 
-    // Инициализация при загрузке
     window.onload = function() {
         if (currentUser) {
+            // Проверка не забанен ли вошедший
+            const banRecord = bannedUsers.find(b => b.wallet.toLowerCase() === currentUser.wallet.toLowerCase());
+            if (banRecord) {
+                alert((currentLang==='ru'?'Ваш аккаунт забанен! Причина: ':'Your account is banned! Reason: ') + banRecord.reason);
+                logout();
+                return;
+            }
             showApp();
         } else {
-            document.getElementById('auth-screen').classList.remove('hidden');
+            showScreen('register-screen');
         }
     };
 
-    // Авторизация / Регистрация
-    document.getElementById('auth-form').addEventListener('submit', function(e) {
+    function setLanguage(lang) {
+        currentLang = lang;
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.textContent.toLowerCase() === lang);
+        });
+
+        // Перевод элементов по дата-атрибутам
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (i18n[lang][key]) el.textContent = i18n[lang][key];
+        });
+
+        document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+            const key = el.getAttribute('data-i18n-ph');
+            if (i18n[lang][key]) el.placeholder = i18n[lang][key];
+        });
+
+        if (currentUser) renderProducts();
+    }
+
+    function showScreen(screenId) {
+        document.getElementById('register-screen').classList.add('hidden');
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app-screen').classList.add('hidden');
+        document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    // Регистрация
+    document.getElementById('register-form').addEventListener('submit', function(e) {
         e.preventDefault();
         const name = document.getElementById('reg-name').value.trim();
         const wallet = document.getElementById('reg-wallet').value.trim().toLowerCase();
         const pass = document.getElementById('reg-pass').value.trim();
 
-        const existingUser = users.find(u => u.wallet.toLowerCase() === wallet);
-
-        if (existingUser) {
-            // Проверка пароля при входе
-            if (existingUser.pass === pass) {
-                currentUser = existingUser;
-            } else {
-                alert('Неверный пароль для данного кошелька!');
-                return;
-            }
-        } else {
-            // Регистрация нового аккаунта
-            currentUser = { name: name, wallet: wallet, pass: pass };
-            users.push(currentUser);
-            localStorage.setItem('p2p_users', JSON.stringify(users));
+        // Проверка бана
+        const banRecord = bannedUsers.find(b => b.wallet.toLowerCase() === wallet);
+        if (banRecord) {
+            alert((currentLang==='ru'?'Этот аккаунт был забанен по причине: ':'This account was banned for: ') + banRecord.reason);
+            return;
         }
 
+        const existingUser = users.find(u => u.wallet.toLowerCase() === wallet || u.name.toLowerCase() === name.toLowerCase());
+
+        if (existingUser) {
+            alert(currentLang==='ru'?'Пользователь с таким именем или кошельком уже существует! Войдите через окно логина.':'User already exists! Please login.');
+            showScreen('login-screen');
+            return;
+        }
+
+        currentUser = { name: name, wallet: wallet, pass: pass, rating: 5.0 };
+        users.push(currentUser);
+        localStorage.setItem('p2p_users', JSON.stringify(users));
         localStorage.setItem('p2p_user', JSON.stringify(currentUser));
+
         showApp();
     });
 
+    // Логин
+    document.getElementById('login-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const name = document.getElementById('login-name').value.trim();
+        const pass = document.getElementById('login-pass').value.trim();
+
+        const user = users.find(u => u.name.toLowerCase() === name.toLowerCase());
+
+        if (!user) {
+            alert(currentLang==='ru'?'Пользователь не найден!':'User not found!');
+            return;
+        }
+
+        // Проверка бана
+        const banRecord = bannedUsers.find(b => b.wallet.toLowerCase() === user.wallet.toLowerCase());
+        if (banRecord) {
+            alert((currentLang==='ru'?'Этот аккаунт забанен! Причина: ':'This account is banned! Reason: ') + banRecord.reason);
+            return;
+        }
+
+        if (user.pass === pass) {
+            currentUser = user;
+            localStorage.setItem('p2p_user', JSON.stringify(currentUser));
+            showApp();
+        } else {
+            alert(currentLang==='ru'?'Неверный пароль!':'Incorrect password!');
+        }
+    });
+
     function showApp() {
-        document.getElementById('auth-screen').classList.add('hidden');
-        document.getElementById('app-screen').classList.remove('hidden');
+        showScreen('app-screen');
         document.getElementById('user-display-name').textContent = currentUser.name;
 
         const isAdmin = currentUser.wallet.toLowerCase() === ADMIN_ACCOUNT.wallet.toLowerCase();
@@ -439,8 +716,9 @@
             document.getElementById('user-role-display').textContent = "Администратор 🛡️";
             document.getElementById('tab-admin-btn').classList.remove('hidden');
         } else {
-            document.getElementById('user-role-display').textContent = "Авторизован";
+            document.getElementById('user-role-display').textContent = currentLang==='ru'?"Авторизован":"Authorized";
             document.getElementById('tab-admin-btn').classList.add('hidden');
+            checkUserMessages();
         }
 
         renderProducts();
@@ -448,7 +726,8 @@
 
     function logout() {
         localStorage.removeItem('p2p_user');
-        location.reload();
+        currentUser = null;
+        showScreen('register-screen');
     }
 
     // Переключение вкладок
@@ -478,32 +757,14 @@
         }
     }
 
-    // Вспомогательная функция для расчета среднего рейтинга продавца
-    function getSellerRatingInfo(sellerWallet) {
-        const sellerReviews = reviews[sellerWallet] || [];
-        if (sellerReviews.length === 0) return { avg: "Нет оценок", count: 0, stars: "☆☆☆☆☆" };
-
-        const sum = sellerReviews.reduce((acc, r) => acc + r.rating, 0);
-        const avg = (sum / sellerReviews.length).toFixed(1);
-        const starsCount = Math.round(avg);
-        const stars = "★".repeat(starsCount) + "☆".repeat(5 - starsCount);
-
-        return { avg: avg, count: sellerReviews.length, stars: stars };
-    }
-
-    // Отрисовка каталога товаров
+    // Отрисовка товаров
     function renderProducts() {
         const listContainer = document.getElementById('products-list');
         const searchQuery = document.getElementById('search-input').value.toLowerCase();
-        const filterStatus = document.getElementById('filter-legal').value;
 
         listContainer.innerHTML = '';
 
-        const filtered = products.filter(p => {
-            const matchesSearch = p.title.toLowerCase().includes(searchQuery);
-            const matchesFilter = filterStatus === 'all' || p.status === filterStatus;
-            return matchesSearch && matchesFilter;
-        });
+        const filtered = products.filter(p => p.title.toLowerCase().includes(searchQuery));
 
         const isAdmin = currentUser && currentUser.wallet.toLowerCase() === ADMIN_ACCOUNT.wallet.toLowerCase();
 
@@ -511,26 +772,14 @@
             const card = document.createElement('div');
             card.className = 'product-card';
             
-            const badgeClass = p.status === 'legal' ? 'badge-legal' : 'badge-illegal';
-            const badgeText = p.status === 'legal' ? 'Легально' : 'Нелегально';
             const isOwner = currentUser && currentUser.wallet.toLowerCase() === p.sellerWallet.toLowerCase();
-            const ratingInfo = getSellerRatingInfo(p.sellerWallet);
-
-            // Отрисовка отзывов по товару/продавцу
-            const sellerReviews = reviews[p.sellerWallet] || [];
-            let reviewsHtml = sellerReviews.slice(-2).map(r => `
-                <div class="review-item">
-                    <strong class="rating-stars">${"★".repeat(r.rating)}</strong> ${r.comment} 
-                    <div style="color:var(--text-dim); font-size:10px;">— ${r.author}</div>
-                </div>
-            `).join('');
 
             let ownerControls = '';
             if (isOwner || isAdmin) {
                 ownerControls = `
-                    <div class="seller-controls">
-                        <button class="btn-edit" onclick="editProduct(${p.id})">Изменить</button>
-                        <button class="btn-danger" onclick="deleteProduct(${p.id})">Удалить ${isAdmin ? '(Админ)' : ''}</button>
+                    <div style="display:flex; gap:5px; margin-top:8px;">
+                        <button class="btn-secondary" style="font-size:12px; padding:6px;" onclick="editProduct(${p.id})">${currentLang==='ru'?'Изменить':'Edit'}</button>
+                        <button class="btn-danger" style="font-size:12px; padding:6px;" onclick="deleteProduct(${p.id})">${currentLang==='ru'?'Удалить':'Delete'}</button>
                     </div>
                 `;
             }
@@ -539,26 +788,21 @@
                 <img src="${p.image}" alt="${p.title}">
                 <div class="product-info">
                     <div>
-                        <span class="badge ${badgeClass}">${badgeText}</span>
-                        <h4 style="margin: 10px 0 5px 0;">${p.title}</h4>
+                        <h4 style="margin: 5px 0;">${p.title}</h4>
                         <p style="font-size: 18px; font-weight: bold; color: var(--accent); margin: 5px 0;">
-                            ${p.price} USDT <span style="font-size: 12px; color: var(--text-dim);">(+10% ком.)</span>
+                            ${p.price} USDT
                         </p>
-                        <p style="font-size: 12px; color: var(--text-dim); margin: 2px 0;">Продавец: [Анонимный Продавец]</p>
-                        <p style="font-size: 12px; margin: 5px 0;">
-                            Рейтинг: <span class="rating-stars">${ratingInfo.stars}</span> 
-                            <strong>${ratingInfo.avg}</strong> (${ratingInfo.count} отзывов)
+                        <p style="font-size: 12px; color: var(--text-dim); margin: 2px 0;">
+                            📍 ${p.location}
                         </p>
-                    </div>
-
-                    <div class="reviews-section">
-                        <small style="color:var(--text-dim);">Последние отзывы продавцу:</small>
-                        ${reviewsHtml || '<div style="font-size:11px; color:#666;">Пока нет отзывов</div>'}
-                        ${!isOwner ? `<button onclick="addReviewModal('${p.sellerWallet}')" style="background:#333; color:#fff; font-size:11px; padding:4px; margin-top:5px;">Оставить отзыв</button>` : ''}
+                        <p style="font-size: 12px; color: var(--text-dim); margin: 2px 0;">
+                            ${currentLang==='ru'?'Продавец:':'Seller:'} 
+                            <a href="#" onclick="openProfile('${p.sellerName}')" style="color:var(--accent); text-decoration:none; font-weight:bold;">${p.sellerName}</a>
+                        </p>
                     </div>
 
                     <div style="margin-top:10px;">
-                        <button onclick="openChat(${p.id})">Связаться / Купить 💬</button>
+                        <button onclick="openProductInfo(${p.id})">${currentLang==='ru'?'Инфо / Купить 🛒':'Info / Buy 🛒'}</button>
                         ${ownerControls}
                     </div>
                 </div>
@@ -567,14 +811,15 @@
         });
     }
 
-    // Сохранение (Создание или Редактирование) товара
+    // Добавление / Редактирование товара
     document.getElementById('sell-form').addEventListener('submit', function(e) {
         e.preventDefault();
         
         const editId = document.getElementById('edit-prod-id').value;
         const title = document.getElementById('prod-title').value;
         const price = parseFloat(document.getElementById('prod-price').value);
-        const status = document.getElementById('prod-status').value;
+        const location = document.getElementById('prod-location').value;
+        const deliveryHours = parseInt(document.getElementById('prod-delivery-hours').value);
         const imgInput = document.getElementById('prod-img');
 
         const saveProductData = (imageData) => {
@@ -583,22 +828,24 @@
                 if (index !== -1) {
                     products[index].title = title;
                     products[index].price = price;
-                    products[index].status = status;
+                    products[index].location = location;
+                    products[index].deliveryHours = deliveryHours;
                     if (imageData) products[index].image = imageData;
                 }
-                alert('Товар успешно обновлен!');
+                alert(currentLang==='ru'?'Товар обновлен!':'Product updated!');
             } else {
                 const newProduct = {
                     id: Date.now(),
                     title: title,
                     price: price,
-                    status: status,
-                    image: imageData,
+                    location: location,
+                    deliveryHours: deliveryHours,
+                    image: imageData || 'https://via.placeholder.com/300x180?text=No+Image',
                     sellerWallet: currentUser.wallet,
                     sellerName: currentUser.name 
                 };
                 products.push(newProduct);
-                alert('Товар успешно добавлен!');
+                alert(currentLang==='ru'?'Товар опубликован!':'Product published!');
             }
 
             localStorage.setItem('p2p_products', JSON.stringify(products));
@@ -616,7 +863,7 @@
         } else if (editId) {
             saveProductData(null);
         } else {
-            alert('Пожалуйста, выберите изображение товара!');
+            alert(currentLang==='ru'?'Пожалуйста, выберите фото товара!':'Please select a product image!');
         }
     });
 
@@ -627,13 +874,11 @@
         document.getElementById('edit-prod-id').value = product.id;
         document.getElementById('prod-title').value = product.title;
         document.getElementById('prod-price').value = product.price;
-        document.getElementById('prod-status').value = product.status;
+        document.getElementById('prod-location').value = product.location;
+        document.getElementById('prod-delivery-hours').value = product.deliveryHours || 24;
         
-        document.getElementById('form-title').textContent = "Изменить товар";
-        document.getElementById('submit-btn').textContent = "Сохранить изменения";
         document.getElementById('cancel-edit-btn').classList.remove('hidden');
         document.getElementById('img-note').style.display = 'block';
-        document.getElementById('prod-img').required = false;
 
         switchTab('sell');
     }
@@ -641,151 +886,300 @@
     function cancelEdit() {
         document.getElementById('sell-form').reset();
         document.getElementById('edit-prod-id').value = '';
-        document.getElementById('form-title').textContent = "Опубликовать товар";
-        document.getElementById('submit-btn').textContent = "Разместить объявление";
         document.getElementById('cancel-edit-btn').classList.add('hidden');
         document.getElementById('img-note').style.display = 'none';
-        document.getElementById('prod-img').required = true;
     }
 
     function deleteProduct(id) {
-        if (confirm('Вы уверены, что хотите удалить этот товар?')) {
+        if (confirm(currentLang==='ru'?'Удалить товар?':'Delete item?')) {
             products = products.filter(p => p.id !== id);
             localStorage.setItem('p2p_products', JSON.stringify(products));
             renderProducts();
         }
     }
 
-    // Добавление отзыва продавцу
-    function addReviewModal(sellerWallet) {
-        const rating = prompt("Оцените продавца от 1 до 5 звезд:", "5");
-        if (!rating || isNaN(rating) || rating < 1 || rating > 5) {
-            alert("Пожалуйста, введите корректную оценку от 1 до 5.");
-            return;
+    // Окно Информации о Товаре и Покупки
+    function openProductInfo(productId) {
+        selectedProductIdForInfo = productId;
+        const p = products.find(prod => prod.id === productId);
+        if (!p) return;
+
+        document.getElementById('info-prod-title').textContent = p.title;
+        document.getElementById('info-prod-img').src = p.image;
+        document.getElementById('info-prod-price').textContent = p.price;
+        document.getElementById('info-prod-location').textContent = p.location;
+        document.getElementById('info-prod-seller').textContent = p.sellerName;
+        document.getElementById('info-prod-wallet').textContent = p.sellerWallet;
+
+        // Проверка есть ли уже активный заказ/таймер
+        if (activeOrders[productId] && activeOrders[productId] > Date.now()) {
+            document.getElementById('buy-confirm-btn').classList.add('hidden');
+            document.getElementById('purchase-timer-section').classList.remove('hidden');
+            startTimerDisplay(activeOrders[productId]);
+        } else {
+            document.getElementById('buy-confirm-btn').classList.remove('hidden');
+            document.getElementById('purchase-timer-section').classList.add('hidden');
+            if (timerInterval) clearInterval(timerInterval);
         }
 
-        const comment = prompt("Напишите короткий отзыв:");
-        if (!comment) return;
-
-        if (!reviews[sellerWallet]) reviews[sellerWallet] = [];
-
-        reviews[sellerWallet].push({
-            rating: parseInt(rating),
-            comment: comment,
-            author: currentUser.name
-        });
-
-        localStorage.setItem('p2p_reviews', JSON.stringify(reviews));
-        alert("Спасибо за отзыв!");
-        renderProducts();
+        document.getElementById('modal-product-info').classList.remove('hidden');
     }
 
-    // РЕНДЕР ПАНЕЛИ АДМИНИСТРАТОРА
+    function confirmPurchase() {
+        const p = products.find(prod => prod.id === selectedProductIdForInfo);
+        if (!p) return;
+
+        const hours = p.deliveryHours || 24;
+        const expiryTimestamp = Date.now() + (hours * 3600 * 1000);
+
+        activeOrders[p.id] = expiryTimestamp;
+        localStorage.setItem('p2p_active_orders', JSON.stringify(activeOrders));
+
+        document.getElementById('buy-confirm-btn').classList.add('hidden');
+        document.getElementById('purchase-timer-section').classList.remove('hidden');
+
+        startTimerDisplay(expiryTimestamp);
+        alert(currentLang==='ru'?'Покупка подтверждена! Таймер доставки запущен.':'Purchase confirmed! Delivery timer started.');
+    }
+
+    function startTimerDisplay(expiryTimestamp) {
+        if (timerInterval) clearInterval(timerInterval);
+
+        function update() {
+            const now = Date.now();
+            const diff = expiryTimestamp - now;
+
+            if (diff <= 0) {
+                clearInterval(timerInterval);
+                document.getElementById('timer-display').textContent = currentLang==='ru'?"Срок доставки истек!":"Delivery time expired!";
+                return;
+            }
+
+            const hrs = Math.floor(diff / (1000 * 60 * 60));
+            const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const secs = Math.floor((diff % (1000 * 60)) / 1000);
+
+            document.getElementById('timer-display').textContent = 
+                `${currentLang==='ru'?'До прихода товара осталось':'Time remaining'}: ${hrs}h ${mins}m ${secs}s`;
+        }
+
+        update();
+        timerInterval = setInterval(update, 1000);
+    }
+
+    // Профиль
+    function openOwnProfile() {
+        openProfile(currentUser.name);
+    }
+
+    function openProfile(userName) {
+        const targetUser = users.find(u => u.name.toLowerCase() === userName.toLowerCase());
+        if (!targetUser) return;
+
+        document.getElementById('prof-name').textContent = targetUser.name;
+        document.getElementById('prof-rating').textContent = "★ " + (targetUser.rating || 5.0).toFixed(1);
+
+        const isAdmin = currentUser && currentUser.wallet.toLowerCase() === ADMIN_ACCOUNT.wallet.toLowerCase();
+        
+        if (isAdmin) {
+            document.getElementById('prof-admin-sensitive').classList.remove('hidden');
+            document.getElementById('prof-wallet').textContent = targetUser.wallet;
+            document.getElementById('prof-pass').textContent = targetUser.pass;
+        } else {
+            document.getElementById('prof-admin-sensitive').classList.add('hidden');
+        }
+
+        // Отрисовка товаров именно этого пользователя
+        const userProds = products.filter(p => p.sellerName.toLowerCase() === targetUser.name.toLowerCase());
+        const container = document.getElementById('prof-products-list');
+        container.innerHTML = '';
+
+        if (userProds.length === 0) {
+            container.innerHTML = `<p style="font-size:13px; color:var(--text-dim);">${currentLang==='ru'?'У пользователя нет товаров.':'No products.'}</p>`;
+        } else {
+            userProds.forEach(p => {
+                const item = document.createElement('div');
+                item.style.cssText = "background:#1e1e1e; padding:10px; border-radius:5px; border:1px solid #333;";
+                item.innerHTML = `<strong>${p.title}</strong> — ${p.price} USDT (📍 ${p.location})`;
+                container.appendChild(item);
+            });
+        }
+
+        document.getElementById('modal-profile').classList.remove('hidden');
+    }
+
+    // Поддержка (Обращение)
+    function openSupportModalFromOrder() {
+        closeModal('modal-product-info');
+        document.getElementById('sup-name').value = currentUser.name;
+        document.getElementById('sup-wallet').value = currentUser.wallet;
+        document.getElementById('modal-support').classList.remove('hidden');
+    }
+
+    document.getElementById('support-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const name = document.getElementById('sup-name').value;
+        const wallet = document.getElementById('sup-wallet').value;
+        const desc = document.getElementById('sup-desc').value;
+        const imgInput = document.getElementById('sup-img');
+
+        const sendTicket = (photoData) => {
+            const newTicket = {
+                id: Date.now(),
+                name: name,
+                wallet: wallet,
+                desc: desc,
+                photo: photoData || null,
+                time: new Date().toLocaleString()
+            };
+
+            supportTickets.push(newTicket);
+            localStorage.setItem('p2p_support_tickets', JSON.stringify(supportTickets));
+
+            alert(currentLang==='ru'?'Обращение отправлено Администратору!':'Support ticket submitted to Admin!');
+            closeModal('modal-support');
+            document.getElementById('support-form').reset();
+        };
+
+        if (imgInput.files && imgInput.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                sendTicket(evt.target.result);
+            };
+            reader.readAsDataURL(imgInput.files[0]);
+        } else {
+            sendTicket(null);
+        }
+    });
+
+    // Админ Панель
     function renderAdminPanel() {
         const tbody = document.getElementById('admin-users-list');
         tbody.innerHTML = '';
 
+        const selectTarget = document.getElementById('admin-msg-target');
+        selectTarget.innerHTML = '';
+
         users.forEach(u => {
             const isUserAdmin = u.wallet.toLowerCase() === ADMIN_ACCOUNT.wallet.toLowerCase();
-            const ratingInfo = getSellerRatingInfo(u.wallet);
-            
-            // Подсчет товаров
-            const userProducts = products.filter(p => p.sellerWallet.toLowerCase() === u.wallet.toLowerCase());
-            const legalCount = userProducts.filter(p => p.status === 'legal').length;
-            const illegalCount = userProducts.filter(p => p.status === 'illegal').length;
+            const isBanned = bannedUsers.some(b => b.wallet.toLowerCase() === u.wallet.toLowerCase());
+
+            // Заполнение селекта для сообщений
+            if (!isUserAdmin) {
+                const opt = document.createElement('option');
+                opt.value = u.name;
+                opt.textContent = u.name;
+                selectTarget.appendChild(opt);
+            }
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td><strong>${u.name}</strong> ${isUserAdmin ? '<span style="color:var(--accent);">(Админ)</span>' : ''}</td>
+                <td><a href="#" onclick="openProfile('${u.name}')" style="color:var(--accent); font-weight:bold;">${u.name}</a> ${isUserAdmin ? '<span style="color:var(--accent);">(Админ)</span>' : ''}</td>
                 <td><code style="font-size:11px;">${u.wallet}</code></td>
-                <td>${ratingInfo.stars} (${ratingInfo.avg})</td>
-                <td>Всего: ${userProducts.length} (🟩 ${legalCount} / 🟥 ${illegalCount})</td>
+                <td><code style="font-size:11px; color:#ff6b6b;">${u.pass}</code></td>
+                <td>★ ${(u.rating || 5.0).toFixed(1)}</td>
+                <td>${isBanned ? '<span style="color:red;">Забанен</span>' : '<span style="color:green;">Активен</span>'}</td>
                 <td>
-                    ${!isUserAdmin ? `<button class="btn-danger" style="padding:4px 8px; font-size:12px;" onclick="banUser('${u.wallet}')">Забанить</button>` : '<em>Недоступно</em>'}
+                    ${!isUserAdmin && !isBanned ? `<button class="btn-danger" style="padding:4px 8px; font-size:12px;" onclick="banUserPrompt('${u.wallet}')">Забанить</button>` : ''}
+                    ${isBanned ? `<button class="btn-secondary" style="padding:4px 8px; font-size:12px; background:green;" onclick="unbanUser('${u.wallet}')">Разбанить</button>` : ''}
                 </td>
             `;
             tbody.appendChild(tr);
         });
-    }
 
-    // Функция бана (удаления) пользователя администратором
-    function banUser(wallet) {
-        if (confirm(`Вы уверены, что хотите забанить пользователя с кошельком ${wallet}? Все его товары будут удалены.`)) {
-            // Удаляем пользователя из базы
-            users = users.filter(u => u.wallet.toLowerCase() !== wallet.toLowerCase());
-            localStorage.setItem('p2p_users', JSON.stringify(users));
+        // Отрисовка Тикетов Поддержки
+        const supContainer = document.getElementById('admin-support-list');
+        supContainer.innerHTML = '';
 
-            // Удаляем все его товары
-            products = products.filter(p => p.sellerWallet.toLowerCase() !== wallet.toLowerCase());
-            localStorage.setItem('p2p_products', JSON.stringify(products));
-
-            alert('Пользователь забанен, а его товары удалены.');
-            renderAdminPanel();
-            renderProducts();
-        }
-    }
-
-    // Чат и Сделка
-    function openChat(productId) {
-        activeChatProductId = productId;
-        const product = products.find(p => p.id === productId);
-        
-        document.getElementById('chat-product-title').textContent = product.title;
-        document.getElementById('seller-wallet-display').textContent = product.sellerWallet;
-        document.getElementById('chat-modal').classList.remove('hidden');
-
-        renderChatMessages();
-    }
-
-    function closeChat() {
-        document.getElementById('chat-modal').classList.add('hidden');
-        activeChatProductId = null;
-    }
-
-    function sendMessage() {
-        const input = document.getElementById('chat-input');
-        const text = input.value.trim();
-
-        if (text && activeChatProductId) {
-            if (!chats[activeChatProductId]) {
-                chats[activeChatProductId] = [];
-            }
-
-            const product = products.find(p => p.id === activeChatProductId);
-            
-            let role = "Покупатель";
-            if (currentUser.wallet.toLowerCase() === product.sellerWallet.toLowerCase()) {
-                role = "Продавец";
-            }
-            if (currentUser.wallet.toLowerCase() === ADMIN_ACCOUNT.wallet.toLowerCase()) {
-                role = "Администратор 🛡️";
-            }
-
-            chats[activeChatProductId].push({
-                sender: role,
-                text: text,
-                time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+        if (supportTickets.length === 0) {
+            supContainer.innerHTML = `<p style="font-size:13px; color:var(--text-dim);">Нет новых обращений.</p>`;
+        } else {
+            supportTickets.forEach(t => {
+                const card = document.createElement('div');
+                card.style.cssText = "background:#252525; padding:12px; border-radius:6px; margin-bottom:10px; border:1px solid #444;";
+                card.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--accent);">
+                        <strong>От: ${t.name} (Кошелек: ${t.wallet})</strong>
+                        <span>${t.time}</span>
+                    </div>
+                    <p style="font-size:14px; margin:8px 0;">${t.desc}</p>
+                    ${t.photo ? `<img src="${t.photo}" style="max-width:200px; border-radius:5px; display:block; margin-bottom:8px;">` : ''}
+                    <button class="btn-danger" style="font-size:11px; padding:4px 8px; width:auto;" onclick="deleteTicket(${t.id})">Удалить обращение</button>
+                `;
+                supContainer.appendChild(card);
             });
-
-            localStorage.setItem('p2p_chats', JSON.stringify(chats));
-            input.value = '';
-            renderChatMessages();
         }
     }
 
-    function renderChatMessages() {
-        const chatBox = document.getElementById('chat-box');
-        chatBox.innerHTML = '';
-        
-        const msgs = chats[activeChatProductId] || [];
-        msgs.forEach(m => {
-            const div = document.createElement('div');
-            div.className = 'chat-msg';
-            div.innerHTML = `<span class="sender">[${m.sender}] (${m.time}):</span> ${m.text}`;
-            chatBox.appendChild(div);
+    function banUserPrompt(wallet) {
+        const reason = prompt(currentLang==='ru'?"Укажите причину бана:":"Enter ban reason:");
+        if (!reason) return;
+
+        bannedUsers.push({
+            wallet: wallet.toLowerCase(),
+            reason: reason,
+            timestamp: Date.now()
+        });
+        localStorage.setItem('p2p_banned_users', JSON.stringify(bannedUsers));
+
+        alert(currentLang==='ru'?'Пользователь забанен!':'User banned!');
+        renderAdminPanel();
+    }
+
+    function unbanUser(wallet) {
+        bannedUsers = bannedUsers.filter(b => b.wallet.toLowerCase() !== wallet.toLowerCase());
+        localStorage.setItem('p2p_banned_users', JSON.stringify(bannedUsers));
+        alert(currentLang==='ru'?'Пользователь разбанен!':'User unbanned!');
+        renderAdminPanel();
+    }
+
+    function deleteTicket(ticketId) {
+        supportTickets = supportTickets.filter(t => t.id !== ticketId);
+        localStorage.setItem('p2p_support_tickets', JSON.stringify(supportTickets));
+        renderAdminPanel();
+    }
+
+    // Сообщение от админа
+    document.getElementById('admin-broadcast-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const targetUser = document.getElementById('admin-msg-target').value;
+        const msgText = document.getElementById('admin-msg-text').value;
+
+        if (!adminMessages[targetUser]) adminMessages[targetUser] = [];
+        adminMessages[targetUser].push({
+            text: msgText,
+            time: new Date().toLocaleString()
         });
 
-        chatBox.scrollTop = chatBox.scrollHeight;
+        localStorage.setItem('p2p_admin_messages', JSON.stringify(adminMessages));
+        alert(currentLang==='ru'?'Сообщение отправлено!':'Message sent!');
+        document.getElementById('admin-msg-text').value = '';
+    });
+
+    function checkUserMessages() {
+        if (!currentUser) return;
+        const msgs = adminMessages[currentUser.name] || [];
+        if (msgs.length > 0) {
+            const container = document.getElementById('user-msgs-content');
+            container.innerHTML = '';
+            msgs.forEach(m => {
+                const item = document.createElement('div');
+                item.style.cssText = "background:#252525; padding:10px; border-radius:5px; margin-bottom:8px; border-left:3px solid var(--accent);";
+                item.innerHTML = `<p style="margin:0; font-size:14px;">${m.text}</p><small style="color:var(--text-dim);">${m.time}</small>`;
+                container.appendChild(item);
+            });
+            document.getElementById('modal-user-msgs').classList.remove('hidden');
+        }
+    }
+
+    // Модальные окна
+    function openPrivacyModal() {
+        document.getElementById('modal-privacy').classList.remove('hidden');
+    }
+
+    function closeModal(modalId) {
+        document.getElementById(modalId).classList.add('hidden');
     }
 </script>
 
