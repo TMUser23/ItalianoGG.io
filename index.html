@@ -113,6 +113,13 @@
             box-sizing: border-box;
         }
 
+        input:disabled {
+            background-color: #1a1a1a;
+            color: #777;
+            cursor: not-allowed;
+            border-color: #222;
+        }
+
         button {
             background-color: var(--accent);
             color: #000;
@@ -233,6 +240,11 @@
             margin-top: 5px;
         }
 
+        .location-select-group {
+            display: flex;
+            gap: 10px;
+        }
+
         @media (max-width: 600px) {
             .header {
                 flex-direction: column;
@@ -245,6 +257,10 @@
             }
             .nav-tabs button {
                 flex: 1;
+            }
+            .location-select-group {
+                flex-direction: column;
+                gap: 0;
             }
         }
     </style>
@@ -321,8 +337,33 @@
                     <input type="hidden" id="edit-prod-id" value="">
                     
                     <input type="text" id="prod-title" placeholder="Название товара" data-i18n-ph="ph_prod_title" required>
-                    <input type="number" step="0.01" id="prod-price" placeholder="Стоимость в USDT" data-i18n-ph="ph_prod_price" required>
-                    <input type="text" id="prod-location" placeholder="Страна / Город" data-i18n-ph="ph_prod_location" required>
+                    
+                    <label style="font-size: 14px;" data-i18n="lbl_payment_method">Выбор способа оплаты для получения средств:</label>
+                    <select id="prod-payment-method" required>
+                        <option value="USDT_BSC20">USDT (BSC20 / BEP-20)</option>
+                        <option value="BTC">BTC (Bitcoin)</option>
+                        <option value="USDT_SOL">USDT (SOL / Solana)</option>
+                    </select>
+
+                    <div>
+                        <input type="number" step="0.01" id="prod-price" placeholder="Стоимость товара" data-i18n-ph="ph_prod_price" required>
+                        <small id="price-lock-note" style="color: var(--danger); display: none;" data-i18n="price_lock_note">⚠️ Цена устанавливается 1 раз и не может быть изменена после публикации!</small>
+                    </div>
+
+                    <!-- Выбор страны и города/велаята -->
+                    <label style="font-size: 14px;" data-i18n="lbl_prod_location">Местоположение (Страна и Город / Велаят):</label>
+                    <div class="location-select-group">
+                        <select id="prod-country" onchange="updateCitySelect()" required>
+                            <option value="" disabled selected data-i18n="opt_select_country">Выберите страну</option>
+                            <option value="tm">Туркменистан</option>
+                            <option value="tr">Турция</option>
+                            <option value="ru">Россия</option>
+                        </select>
+                        <select id="prod-city" required disabled>
+                            <option value="" disabled selected data-i18n="opt_select_city">Сначала выберите страну</option>
+                        </select>
+                    </div>
+
                     <input type="number" id="prod-delivery-hours" placeholder="Срок доставки (в часах)" data-i18n-ph="ph_prod_hours" required min="1">
 
                     <label style="font-size: 14px;" data-i18n="lbl_prod_img">Изображение товара (.jpg / .png):</label>
@@ -389,12 +430,14 @@
     <div class="modal-body">
         <h3 id="info-prod-title"></h3>
         <img id="info-prod-img" src="" alt="" style="width: 100%; max-height: 200px; object-fit: cover; border-radius: 5px; margin-bottom: 10px;">
-        <p><strong><span data-i18n="info_price">Стоимость:</span></strong> <span id="info-prod-price" style="color: var(--accent); font-weight: bold;"></span> USDT</p>
+        <p><strong><span data-i18n="info_price">Стоимость:</span></strong> <span id="info-prod-price" style="color: var(--accent); font-weight: bold;"></span> <span id="info-prod-currency"></span></p>
+        <p><strong><span data-i18n="info_pay_method">Метод оплаты:</span></strong> <span id="info-prod-method-name" style="color: var(--accent); font-weight: bold;"></span></p>
         <p><strong><span data-i18n="info_location">Страна / Город:</span></strong> <span id="info-prod-location"></span></p>
         <p><strong><span data-i18n="info_seller">Продавец:</span></strong> <span id="info-prod-seller"></span></p>
-        <div style="background: #252525; padding: 10px; border-radius: 5px; margin: 10px 0;">
-            <p style="font-size: 13px; margin: 0 0 5px 0; color: var(--text-dim);" data-i18n="info_wallet_lbl">Адрес кошелька продавца для оплаты:</p>
-            <code id="info-prod-wallet" style="color: var(--accent); font-size: 12px; word-break: break-all;"></code>
+        
+        <div style="background: #252525; padding: 12px; border-radius: 5px; margin: 10px 0; border: 1px solid #444;">
+            <p style="font-size: 13px; margin: 0 0 5px 0; color: var(--text-dim);" data-i18n="info_wallet_lbl">Реквизиты продавца для оплаты:</p>
+            <code id="info-prod-wallet" style="color: var(--accent); font-size: 12px; word-break: break-all; display: block; background: #1a1a1a; padding: 8px; border-radius: 4px;"></code>
         </div>
         
         <div id="purchase-timer-section" class="hidden">
@@ -452,6 +495,54 @@
 </div>
 
 <script>
+    // БАЗА ДАННЫХ СТРАН И РЕГИОНОВ / ГОРОДОВ
+    const LOCATION_DATA = {
+        tm: {
+            name: { ru: "Туркменистан", en: "Turkmenistan" },
+            cities: [
+                { ru: "Ашхабад", en: "Ashgabat" },
+                { ru: "Ахалский велаят (Анау)", en: "Ahal Region (Anau)" },
+                { ru: "Балканский велаят (Балканабат, Туркменбаши)", en: "Balkan Region (Balkanabat, Turkmenbashi)" },
+                { ru: "Дашогузский велаят (Дашогуз)", en: "Dashoguz Region (Dashoguz)" },
+                { ru: "Лебапский велаят (Туркменабат)", en: "Lebap Region (Turkmenabat)" },
+                { ru: "Марийский велаят (Мары, Байрамали)", en: "Mary Region (Mary, Bayramaly)" }
+            ]
+        },
+        tr: {
+            name: { ru: "Турция", en: "Turkey" },
+            cities: [
+                { ru: "Стамбул", en: "Istanbul" },
+                { ru: "Анкара", en: "Ankara" },
+                { ru: "Измир", en: "Izmir" },
+                { ru: "Анталья", en: "Antalya" },
+                { ru: "Бурса", en: "Bursa" },
+                { ru: "Адана", en: "Adana" },
+                { ru: "Мерсин", en: "Mersin" },
+                { ru: "Газиантеп", en: "Gaziantep" }
+            ]
+        },
+        ru: {
+            name: { ru: "Россия", en: "Russia" },
+            cities: [
+                { ru: "Москва", en: "Moscow" },
+                { ru: "Санкт-Петербург", en: "Saint Petersburg" },
+                { ru: "Краснодарский край (Краснодар, Сочи)", en: "Krasnodar Region (Krasnodar, Sochi)" },
+                { ru: "Новосибирск", en: "Novosibirsk" },
+                { ru: "Екатеринбург", en: "Yekaterinburg" },
+                { ru: "Казань (Республика Татарстан)", en: "Kazan (Tatarstan)" },
+                { ru: "Нижний Новгород", en: "Nizhny Novgorod" },
+                { ru: "Ростов-на-Дону", en: "Rostov-on-Don" },
+                { ru: "Владивосток", en: "Vladivostok" }
+            ]
+        }
+    };
+
+    // КОНСТАНТЫ АДРЕСОВ ПО УМОЛЧАНИЮ ДЛЯ ВЫБРАННЫХ ПЛАТЕЖЕЙ
+    const SYSTEM_WALLETS = {
+        BTC: "1Nkn1V4ckkHgRYF9xkwNmFxk33eufmZfB7",
+        USDT_SOL: "6aRqA27ZUEStHM87CiBc6y7ZywnH7HPJzRpzjPQpG78R"
+    };
+
     // ТЕКСТЫ ДЛЯ ДВУХ ЯЗЫКОВ (i18n)
     const i18n = {
         ru: {
@@ -476,8 +567,12 @@
             ph_search: "Поиск по названию...",
             sell_title: "Опубликовать товар",
             ph_prod_title: "Название товара",
-            ph_prod_price: "Стоимость в USDT",
-            ph_prod_location: "Страна / Город",
+            ph_prod_price: "Стоимость товара",
+            lbl_payment_method: "Выбор способа оплаты для получения средств:",
+            price_lock_note: "⚠️ Цена устанавливается 1 раз и не может быть изменена после публикации!",
+            lbl_prod_location: "Местоположение (Страна и Город / Велаят):",
+            opt_select_country: "Выберите страну",
+            opt_select_city: "Сначала выберите страну",
             ph_prod_hours: "Срок доставки (в часах)",
             lbl_prod_img: "Изображение товара (.jpg / .png):",
             img_note: "(Оставьте пустым, чтобы сохранить текущее)",
@@ -498,9 +593,10 @@
             priv_modal_text: "Всё работает абсолютно по закону. Данная платформа НЕ была создана для продажи контрабанды или каких-либо нелегальных товаров, а была создана исключительно для быстрой, удобной и безопасной покупки и продажи товаров. Мы гарантируем, что всё абсолютно анонимно, и персональные сведения/информация о вас (пользователе) не передается никому и ни при каких обстоятельствах.",
             btn_close: "Закрыть",
             info_price: "Стоимость:",
+            info_pay_method: "Метод оплаты:",
             info_location: "Страна / Город:",
             info_seller: "Продавец:",
-            info_wallet_lbl: "Адрес кошелька продавца для оплаты:",
+            info_wallet_lbl: "Реквизиты продавца для оплаты:",
             btn_open_dispute: "Товар не пришел / Негоден (Возврат / Поддержка)",
             btn_confirm_buy: "Подтвердить покупку и запустить таймер",
             prof_name: "Имя:",
@@ -534,8 +630,12 @@
             ph_search: "Search by title...",
             sell_title: "Publish Item",
             ph_prod_title: "Item Title",
-            ph_prod_price: "Price in USDT",
-            ph_prod_location: "Country / City",
+            ph_prod_price: "Item Price",
+            lbl_payment_method: "Select payment method to receive funds:",
+            price_lock_note: "⚠️ The price is set once and cannot be changed after publication!",
+            lbl_prod_location: "Location (Country & City / Region):",
+            opt_select_country: "Select Country",
+            opt_select_city: "Select country first",
             ph_prod_hours: "Delivery Time (in hours)",
             lbl_prod_img: "Product Image (.jpg / .png):",
             img_note: "(Leave blank to keep current image)",
@@ -556,9 +656,10 @@
             priv_modal_text: "Everything operates fully under the law. This platform was NOT created for contraband or illegal goods, but strictly for fast, convenient, and safe buying and selling of products. We assure that everything is completely anonymous, and personal details/data about you (the user) will never be shared with anyone.",
             btn_close: "Close",
             info_price: "Price:",
+            info_pay_method: "Payment Method:",
             info_location: "Country / City:",
             info_seller: "Seller:",
-            info_wallet_lbl: "Seller Wallet Address for Payment:",
+            info_wallet_lbl: "Seller Payment Details:",
             btn_open_dispute: "Item Not Received / Faulty (Refund / Support)",
             btn_confirm_buy: "Confirm Purchase & Start Timer",
             prof_name: "Name:",
@@ -583,12 +684,12 @@
 
     // Данные в localStorage
     let users = JSON.parse(localStorage.getItem('p2p_users')) || [];
-    let bannedUsers = JSON.parse(localStorage.getItem('p2p_banned_users')) || []; // [{ wallet, reason, timestamp }]
+    let bannedUsers = JSON.parse(localStorage.getItem('p2p_banned_users')) || []; 
     let currentUser = JSON.parse(localStorage.getItem('p2p_user')) || null;
     let products = JSON.parse(localStorage.getItem('p2p_products')) || [];
-    let activeOrders = JSON.parse(localStorage.getItem('p2p_active_orders')) || {}; // { productId: expiryTimestamp }
+    let activeOrders = JSON.parse(localStorage.getItem('p2p_active_orders')) || {}; 
     let supportTickets = JSON.parse(localStorage.getItem('p2p_support_tickets')) || [];
-    let adminMessages = JSON.parse(localStorage.getItem('p2p_admin_messages')) || {}; // { userName: [msgs] }
+    let adminMessages = JSON.parse(localStorage.getItem('p2p_admin_messages')) || {}; 
 
     let selectedProductIdForInfo = null;
     let timerInterval = null;
@@ -607,7 +708,6 @@
 
     window.onload = function() {
         if (currentUser) {
-            // Проверка не забанен ли вошедший
             const banRecord = bannedUsers.find(b => b.wallet.toLowerCase() === currentUser.wallet.toLowerCase());
             if (banRecord) {
                 alert((currentLang==='ru'?'Ваш аккаунт забанен! Причина: ':'Your account is banned! Reason: ') + banRecord.reason);
@@ -620,13 +720,49 @@
         }
     };
 
+    function updateCitySelect(selectedCityValue = null) {
+        const countryKey = document.getElementById('prod-country').value;
+        const citySelect = document.getElementById('prod-city');
+        
+        citySelect.innerHTML = '';
+
+        if (!countryKey || !LOCATION_DATA[countryKey]) {
+            citySelect.disabled = true;
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = '';
+            defaultOpt.disabled = true;
+            defaultOpt.selected = true;
+            defaultOpt.textContent = i18n[currentLang].opt_select_city;
+            citySelect.appendChild(defaultOpt);
+            return;
+        }
+
+        citySelect.disabled = false;
+        
+        const placeholderOpt = document.createElement('option');
+        placeholderOpt.value = '';
+        placeholderOpt.disabled = true;
+        placeholderOpt.selected = !selectedCityValue;
+        placeholderOpt.textContent = currentLang === 'ru' ? 'Выберите город / велаят' : 'Select city / region';
+        citySelect.appendChild(placeholderOpt);
+
+        LOCATION_DATA[countryKey].cities.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item[currentLang];
+            opt.textContent = item[currentLang];
+            if (selectedCityValue && (selectedCityValue === item.ru || selectedCityValue === item.en)) {
+                opt.selected = true;
+            }
+            citySelect.appendChild(opt);
+        });
+    }
+
     function setLanguage(lang) {
         currentLang = lang;
         document.querySelectorAll('.lang-btn').forEach(btn => {
             btn.classList.toggle('active', btn.textContent.toLowerCase() === lang);
         });
 
-        // Перевод элементов по дата-атрибутам
         document.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');
             if (i18n[lang][key]) el.textContent = i18n[lang][key];
@@ -636,6 +772,12 @@
             const key = el.getAttribute('data-i18n-ph');
             if (i18n[lang][key]) el.placeholder = i18n[lang][key];
         });
+
+        const currentCountry = document.getElementById('prod-country').value;
+        const currentCity = document.getElementById('prod-city').value;
+        if (currentCountry) {
+            updateCitySelect(currentCity);
+        }
 
         if (currentUser) renderProducts();
     }
@@ -654,7 +796,6 @@
         const wallet = document.getElementById('reg-wallet').value.trim().toLowerCase();
         const pass = document.getElementById('reg-pass').value.trim();
 
-        // Проверка бана
         const banRecord = bannedUsers.find(b => b.wallet.toLowerCase() === wallet);
         if (banRecord) {
             alert((currentLang==='ru'?'Этот аккаунт был забанен по причине: ':'This account was banned for: ') + banRecord.reason);
@@ -690,7 +831,6 @@
             return;
         }
 
-        // Проверка бана
         const banRecord = bannedUsers.find(b => b.wallet.toLowerCase() === user.wallet.toLowerCase());
         if (banRecord) {
             alert((currentLang==='ru'?'Этот аккаунт забанен! Причина: ':'This account is banned! Reason: ') + banRecord.reason);
@@ -784,13 +924,18 @@
                 `;
             }
 
+            const currSymbol = p.paymentMethod === 'BTC' ? 'BTC' : 'USDT';
+
             card.innerHTML = `
                 <img src="${p.image}" alt="${p.title}">
                 <div class="product-info">
                     <div>
                         <h4 style="margin: 5px 0;">${p.title}</h4>
                         <p style="font-size: 18px; font-weight: bold; color: var(--accent); margin: 5px 0;">
-                            ${p.price} USDT
+                            ${p.price} ${currSymbol}
+                        </p>
+                        <p style="font-size: 11px; color: var(--accent); margin: 2px 0;">
+                            💳 ${p.paymentMethod.replace('_', ' ')}
                         </p>
                         <p style="font-size: 12px; color: var(--text-dim); margin: 2px 0;">
                             📍 ${p.location}
@@ -817,27 +962,51 @@
         
         const editId = document.getElementById('edit-prod-id').value;
         const title = document.getElementById('prod-title').value;
+        const paymentMethod = document.getElementById('prod-payment-method').value;
         const price = parseFloat(document.getElementById('prod-price').value);
-        const location = document.getElementById('prod-location').value;
+        
+        const countryKey = document.getElementById('prod-country').value;
+        const cityVal = document.getElementById('prod-city').value;
+
+        if (!countryKey || !cityVal) {
+            alert(currentLang==='ru'?'Пожалуйста, выберите страну и город!':'Please select country and city!');
+            return;
+        }
+
+        const countryName = LOCATION_DATA[countryKey].name[currentLang];
+        const location = `${countryName}, ${cityVal}`;
+
         const deliveryHours = parseInt(document.getElementById('prod-delivery-hours').value);
         const imgInput = document.getElementById('prod-img');
+
+        let targetWallet = currentUser.wallet; 
+        if (paymentMethod === 'BTC') {
+            targetWallet = SYSTEM_WALLETS.BTC;
+        } else if (paymentMethod === 'USDT_SOL') {
+            targetWallet = SYSTEM_WALLETS.USDT_SOL;
+        }
 
         const saveProductData = (imageData) => {
             if (editId) {
                 const index = products.findIndex(p => p.id == editId);
                 if (index !== -1) {
                     products[index].title = title;
-                    products[index].price = price;
+                    products[index].countryKey = countryKey;
+                    products[index].cityVal = cityVal;
                     products[index].location = location;
                     products[index].deliveryHours = deliveryHours;
                     if (imageData) products[index].image = imageData;
                 }
-                alert(currentLang==='ru'?'Товар обновлен!':'Product updated!');
+                alert(currentLang==='ru'?'Товар обновлен! (Цена изменена быть не может)':'Product updated! (Price cannot be changed)');
             } else {
                 const newProduct = {
                     id: Date.now(),
                     title: title,
+                    paymentMethod: paymentMethod,
                     price: price,
+                    targetWallet: targetWallet,
+                    countryKey: countryKey,
+                    cityVal: cityVal,
                     location: location,
                     deliveryHours: deliveryHours,
                     image: imageData || 'https://via.placeholder.com/300x180?text=No+Image',
@@ -873,11 +1042,20 @@
 
         document.getElementById('edit-prod-id').value = product.id;
         document.getElementById('prod-title').value = product.title;
+        document.getElementById('prod-payment-method').value = product.paymentMethod || 'USDT_BSC20';
+        document.getElementById('prod-payment-method').disabled = true; 
         document.getElementById('prod-price').value = product.price;
-        document.getElementById('prod-location').value = product.location;
+        document.getElementById('prod-price').disabled = true; 
+        
+        if (product.countryKey) {
+            document.getElementById('prod-country').value = product.countryKey;
+            updateCitySelect(product.cityVal);
+        }
+
         document.getElementById('prod-delivery-hours').value = product.deliveryHours || 24;
         
         document.getElementById('cancel-edit-btn').classList.remove('hidden');
+        document.getElementById('price-lock-note').style.display = 'block';
         document.getElementById('img-note').style.display = 'block';
 
         switchTab('sell');
@@ -886,7 +1064,11 @@
     function cancelEdit() {
         document.getElementById('sell-form').reset();
         document.getElementById('edit-prod-id').value = '';
+        document.getElementById('prod-price').disabled = false;
+        document.getElementById('prod-payment-method').disabled = false;
+        document.getElementById('prod-city').disabled = true;
         document.getElementById('cancel-edit-btn').classList.add('hidden');
+        document.getElementById('price-lock-note').style.display = 'none';
         document.getElementById('img-note').style.display = 'none';
     }
 
@@ -907,11 +1089,14 @@
         document.getElementById('info-prod-title').textContent = p.title;
         document.getElementById('info-prod-img').src = p.image;
         document.getElementById('info-prod-price').textContent = p.price;
+        document.getElementById('info-prod-currency').textContent = (p.paymentMethod === 'BTC' ? 'BTC' : 'USDT');
+        document.getElementById('info-prod-method-name').textContent = (p.paymentMethod ? p.paymentMethod.replace('_', ' ') : 'USDT (BSC20)');
         document.getElementById('info-prod-location').textContent = p.location;
         document.getElementById('info-prod-seller').textContent = p.sellerName;
-        document.getElementById('info-prod-wallet').textContent = p.sellerWallet;
+        
+        const walletToDisplay = p.targetWallet || p.sellerWallet;
+        document.getElementById('info-prod-wallet').textContent = walletToDisplay;
 
-        // Проверка есть ли уже активный заказ/таймер
         if (activeOrders[productId] && activeOrders[productId] > Date.now()) {
             document.getElementById('buy-confirm-btn').classList.add('hidden');
             document.getElementById('purchase-timer-section').classList.remove('hidden');
@@ -989,7 +1174,6 @@
             document.getElementById('prof-admin-sensitive').classList.add('hidden');
         }
 
-        // Отрисовка товаров именно этого пользователя
         const userProds = products.filter(p => p.sellerName.toLowerCase() === targetUser.name.toLowerCase());
         const container = document.getElementById('prof-products-list');
         container.innerHTML = '';
@@ -1000,7 +1184,7 @@
             userProds.forEach(p => {
                 const item = document.createElement('div');
                 item.style.cssText = "background:#1e1e1e; padding:10px; border-radius:5px; border:1px solid #333;";
-                item.innerHTML = `<strong>${p.title}</strong> — ${p.price} USDT (📍 ${p.location})`;
+                item.innerHTML = `<strong>${p.title}</strong> — ${p.price} ${p.paymentMethod === 'BTC' ? 'BTC' : 'USDT'} (📍 ${p.location})`;
                 container.appendChild(item);
             });
         }
@@ -1065,7 +1249,6 @@
             const isUserAdmin = u.wallet.toLowerCase() === ADMIN_ACCOUNT.wallet.toLowerCase();
             const isBanned = bannedUsers.some(b => b.wallet.toLowerCase() === u.wallet.toLowerCase());
 
-            // Заполнение селекта для сообщений
             if (!isUserAdmin) {
                 const opt = document.createElement('option');
                 opt.value = u.name;
@@ -1088,7 +1271,6 @@
             tbody.appendChild(tr);
         });
 
-        // Отрисовка Тикетов Поддержки
         const supContainer = document.getElementById('admin-support-list');
         supContainer.innerHTML = '';
 
